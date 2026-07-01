@@ -1,0 +1,575 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification for a real-time restaurant order & inventory tracker
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: menu
+    description: Menu item operations
+  - name: inventory
+    description: Inventory operations
+  - name: orders
+    description: Order operations
+  - name: dashboard
+    description: Dashboard summary operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /inventory-items:
+    get:
+      operationId: listInventoryItems
+      tags: [inventory]
+      summary: List inventory items
+      responses:
+        "200":
+          description: List of inventory items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+    post:
+      operationId: createInventoryItem
+      tags: [inventory]
+      summary: Create an inventory item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInventoryItem"
+      responses:
+        "201":
+          description: Created inventory item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItem"
+
+  /inventory-items/{id}:
+    patch:
+      operationId: updateInventoryItem
+      tags: [inventory]
+      summary: Update an inventory item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInventoryItem"
+      responses:
+        "200":
+          description: Updated inventory item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItem"
+    delete:
+      operationId: deleteInventoryItem
+      tags: [inventory]
+      summary: Delete an inventory item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /inventory-items/low-stock:
+    get:
+      operationId: listLowStockInventoryItems
+      tags: [inventory]
+      summary: List inventory items at or below their low-stock threshold
+      responses:
+        "200":
+          description: Low stock inventory items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+
+  /menu-items:
+    get:
+      operationId: listMenuItems
+      tags: [menu]
+      summary: List menu items
+      responses:
+        "200":
+          description: List of menu items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuItem"
+    post:
+      operationId: createMenuItem
+      tags: [menu]
+      summary: Create a menu item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMenuItem"
+      responses:
+        "201":
+          description: Created menu item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+
+  /menu-items/{id}:
+    patch:
+      operationId: updateMenuItem
+      tags: [menu]
+      summary: Update a menu item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMenuItem"
+      responses:
+        "200":
+          description: Updated menu item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+    delete:
+      operationId: deleteMenuItem
+      tags: [menu]
+      summary: Delete a menu item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List orders
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/OrderStatus"
+      responses:
+        "200":
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Create a new order (decrements inventory based on menu item recipes)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrder"
+      responses:
+        "201":
+          description: Created order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/active:
+    get:
+      operationId: listActiveOrders
+      tags: [orders]
+      summary: List orders that are not completed or cancelled, oldest first
+      responses:
+        "200":
+          description: Active orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get a single order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [orders]
+      summary: Update the status of an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderStatus"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get today's business summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    OrderStatus:
+      type: string
+      enum: [pending, preparing, ready, completed, cancelled]
+
+    RecipeLine:
+      type: object
+      description: One ingredient consumed when this menu item is ordered
+      properties:
+        inventoryItemId:
+          type: string
+        quantityUsed:
+          type: number
+      required:
+        - inventoryItemId
+        - quantityUsed
+
+    InventoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        lowStockThreshold:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - unit
+        - quantity
+        - lowStockThreshold
+        - createdAt
+        - updatedAt
+
+    CreateInventoryItem:
+      type: object
+      properties:
+        name:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        lowStockThreshold:
+          type: number
+      required:
+        - name
+        - unit
+        - quantity
+        - lowStockThreshold
+
+    UpdateInventoryItem:
+      type: object
+      properties:
+        name:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        lowStockThreshold:
+          type: number
+
+    MenuItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        description:
+          type: string
+        available:
+          type: boolean
+        recipe:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeLine"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - category
+        - price
+        - available
+        - recipe
+        - createdAt
+        - updatedAt
+
+    CreateMenuItem:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        description:
+          type: string
+        available:
+          type: boolean
+        recipe:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeLine"
+      required:
+        - name
+        - category
+        - price
+
+    UpdateMenuItem:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        description:
+          type: string
+        available:
+          type: boolean
+        recipe:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeLine"
+
+    OrderItem:
+      type: object
+      properties:
+        menuItemId:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+        price:
+          type: number
+        notes:
+          type: string
+      required:
+        - menuItemId
+        - name
+        - quantity
+        - price
+
+    CreateOrderItem:
+      type: object
+      properties:
+        menuItemId:
+          type: string
+        quantity:
+          type: integer
+        notes:
+          type: string
+      required:
+        - menuItemId
+        - quantity
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        customerName:
+          type: string
+        tableNumber:
+          type: string
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        total:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - status
+        - items
+        - total
+        - createdAt
+        - updatedAt
+
+    CreateOrder:
+      type: object
+      properties:
+        customerName:
+          type: string
+        tableNumber:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateOrderItem"
+      required:
+        - items
+
+    UpdateOrderStatus:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+      required:
+        - status
+
+    DashboardSummary:
+      type: object
+      properties:
+        todayRevenue:
+          type: number
+        todayOrderCount:
+          type: number
+        activeOrderCount:
+          type: number
+        lowStockCount:
+          type: number
+        topMenuItems:
+          type: array
+          items:
+            type: object
+            properties:
+              menuItemId:
+                type: string
+              name:
+                type: string
+              quantitySold:
+                type: number
+            required:
+              - menuItemId
+              - name
+              - quantitySold
+      required:
+        - todayRevenue
+        - todayOrderCount
+        - activeOrderCount
+        - lowStockCount
+        - topMenuItems
